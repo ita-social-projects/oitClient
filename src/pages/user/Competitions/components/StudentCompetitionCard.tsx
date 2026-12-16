@@ -1,3 +1,4 @@
+import StageTargetingBadges from '@components/StageTargetingBadges';
 import type { OpenCompetitionEnrollmentResponse, StageScope } from '@shared/models/enrollment';
 import { sanitizeHtmlNoImages } from '@utils/sanitize';
 import { normalizeSpaces } from '@utils/textUtils';
@@ -148,9 +149,17 @@ export const StudentCompetitionCard: React.FC<StudentCompetitionCardProps> = ({
         {/* Badges row */}
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${styles.scopeBadge} ${scopeClass}`}>
-            {t(`studentEnrollment.scope.${stageInfo.scope}`, { defaultValue: stageInfo.scope })}
+            {t(`studentEnrollment.scope.${stageInfo.scope}`)}
           </span>
           {renderStatusBadge()}
+          <StageTargetingBadges
+            scope={stageInfo.scope}
+            targetRegionName={stageInfo.targetRegionName}
+            targetDistrictName={stageInfo.targetDistrictName}
+            minGrade={stageInfo.minGrade}
+            maxGrade={stageInfo.maxGrade}
+            namespace="profile"
+          />
         </div>
 
         {/* Competition Title */}

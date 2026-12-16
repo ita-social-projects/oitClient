@@ -6,11 +6,25 @@ export interface UserSummary {
   email: string;
 }
 
+export interface StudentAcademicSummary {
+  schoolId: number;
+  schoolName: string | null;
+  schoolShortName: string | null;
+  settlement: string | null;
+  districtCode: string | null;
+  districtName: string | null;
+  regionName: string | null;
+  actualGrade: number;
+  participatingGrade: number;
+  teacherName: string | null;
+}
+
 export interface ApplicationListItemResponse {
   applicationId: number;
   issuedAt: string;
   status: RequestStatus;
   user: UserSummary;
+  studentProfile: StudentAcademicSummary | null;
 }
 
 export interface ProcessApplicationResponse {
@@ -87,6 +101,7 @@ export interface ParticipationListItemResponse {
   participationId: number;
   studentId: number;
   user: UserSummary;
+  studentProfile: StudentAcademicSummary | null;
 }
 
 export interface EligibleStudentResponse {
@@ -165,6 +180,12 @@ export interface StageDetail {
   dateFinish: string;
   scope: StageScope;
   sortPosition?: number;
+  targetDistrictCode?: string | null;
+  targetDistrictName?: string | null;
+  targetRegionCode?: string | null;
+  targetRegionName?: string | null;
+  minGrade?: number | null;
+  maxGrade?: number | null;
 }
 
 export interface OpenCompetitionEnrollmentResponse {

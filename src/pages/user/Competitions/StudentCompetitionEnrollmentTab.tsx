@@ -3,7 +3,8 @@ import Input from '@components/Input';
 import { INVITATIONS_CHANGED_EVENT } from '@shared/hooks/usePendingInvitationsCount';
 import type { OpenCompetitionEnrollmentResponse } from '@shared/models/enrollment';
 import { enrollmentService } from '@shared/services/enrollmentService';
-import { AlertCircle, Search, X } from 'lucide-react';
+import { userService } from '@shared/services/userService';
+import { AlertCircle, Info, Search, X } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
@@ -15,6 +16,7 @@ export const StudentCompetitionEnrollmentTab: React.FC = () => {
   const { t } = useTranslation(['profile', 'common']);
 
   const [competitions, setCompetitions] = useState<OpenCompetitionEnrollmentResponse[]>([]);
+  const [isProfileCompleted, setIsProfileCompleted] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -29,12 +31,23 @@ export const StudentCompetitionEnrollmentTab: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await enrollmentService.getOpenCompetitions();
+      const [competitionsRes, profileRes] = await Promise.allSettled([
+        enrollmentService.getOpenCompetitions(),
+        userService.getStudentProfile(),
+      ]);
       if (requestId !== latestRequestRef.current) return;
-      setCompetitions(Array.isArray(data) ? data : []);
-    } catch {
-      if (requestId !== latestRequestRef.current) return;
-      setError(t('studentEnrollment.toast.errorDefault'));
+
+      if (profileRes.status === 'fulfilled') {
+        setIsProfileCompleted(Boolean(profileRes.value?.isCompleted));
+      } else {
+        setIsProfileCompleted(null);
+      }
+
+      if (competitionsRes.status === 'fulfilled') {
+        setCompetitions(Array.isArray(competitionsRes.value) ? competitionsRes.value : []);
+      } else {
+        setError(t('studentEnrollment.toast.errorDefault'));
+      }
     } finally {
       if (requestId === latestRequestRef.current) {
         setLoading(false);
@@ -93,8 +106,9 @@ export const StudentCompetitionEnrollmentTab: React.FC = () => {
         )
       );
       setApplyTarget(null);
-    } catch {
-      toast.error(t('studentEnrollment.toast.errorDefault'));
+    } catch (err: any) {
+      const backendMessage = err?.response?.data?.message;
+      toast.error(backendMessage || t('studentEnrollment.toast.errorDefault'));
     } finally {
       setIsSubmitting(false);
     }
@@ -133,6 +147,24 @@ export const StudentCompetitionEnrollmentTab: React.FC = () => {
   };
 
   const renderContent = () => {
+    if (isProfileCompleted === false) {
+      return (
+        <div className="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <Info className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-amber-950">
+              {t('studentEnrollment.incompleteProfile.title')}
+            </h3>
+            <p className="text-sm text-amber-800 leading-relaxed">
+              {t('studentEnrollment.incompleteProfile.description')}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     if ((competitions || []).length === 0) {
       return <StudentCompetitionEmptyState isSearch={false} />;
     }
@@ -164,28 +196,30 @@ export const StudentCompetitionEnrollmentTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Search Bar */}
-      <div className="max-w-md">
-        <Input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder={t('studentEnrollment.searchPlaceholder')}
-          aria-label={t('studentEnrollment.searchPlaceholder')}
-          icon={<Search size={18} />}
-          iconEnd={
-            searchTerm ? (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="cursor-pointer text-gray-400 hover:text-gray-600 transition flex items-center justify-center"
-                aria-label="Clear search"
-              >
-                <X size={16} />
-              </button>
-            ) : undefined
-          }
-        />
-      </div>
+      {isProfileCompleted !== false && (
+        <div className="max-w-md">
+          <Input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={t('studentEnrollment.searchPlaceholder')}
+            aria-label={t('studentEnrollment.searchPlaceholder')}
+            icon={<Search size={18} />}
+            iconEnd={
+              searchTerm ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="cursor-pointer text-gray-400 hover:text-gray-600 transition flex items-center justify-center"
+                  aria-label="Clear search"
+                >
+                  <X size={16} />
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
 
       {/* Error Banner */}
       {error && (
@@ -197,12 +231,7 @@ export const StudentCompetitionEnrollmentTab: React.FC = () => {
             onClick={fetchCompetitions}
             className="ml-auto text-xs underline font-medium hover:text-red-900 cursor-pointer"
           >
-            {t('studentEnrollment.retry', {
-              defaultValue: t('general.retry', {
-                ns: 'common',
-                defaultValue: 'Спробувати ще раз',
-              }),
-            })}
+            {t('studentEnrollment.retry')}
           </button>
         </div>
       )}

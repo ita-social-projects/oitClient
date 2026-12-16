@@ -4,6 +4,7 @@ import type {
   ChangeUserRoleRequest,
   UserDto,
   ChangeUserStatusRequest,
+  StudentProfileStatusResponse,
   UserRole,
 } from '@shared/models/user';
 
@@ -46,4 +47,11 @@ export const userService = {
   },
   
   getProfile: () => axiosInstance.get<UserDto>('/api/v1/users/profile'),
+
+  getStudentProfile: async (): Promise<StudentProfileStatusResponse> => {
+    const { data } = await axiosInstance.get<StudentProfileStatusResponse>(
+      '/api/v1/users/profile/student'
+    );
+    return data;
+  },
 };

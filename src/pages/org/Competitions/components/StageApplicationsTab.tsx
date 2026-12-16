@@ -11,6 +11,7 @@ import { toast } from 'react-toastify';
 
 import EnrollmentStatusBadge from './EnrollmentStatusBadge';
 import RejectReasonModal from './RejectReasonModal';
+import StudentProfileCells from './StudentProfileCells';
 
 export interface StageApplicationsTabProps {
   readonly competitionId: number;
@@ -199,11 +200,13 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
   };
 
   const renderTableBody = () => {
+    const colSpan = isArchived ? 6 : 8;
+
     if (loading) {
       return (
         <tr>
-          <td colSpan={isArchived ? 4 : 6} className="p-8 text-center text-sm text-gray-500">
-            {t('general.loading', { defaultValue: 'Завантаження...' })}
+          <td colSpan={colSpan} className="p-8 text-center text-sm text-gray-500">
+            {t('general.loading')}
           </td>
         </tr>
       );
@@ -212,7 +215,7 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
     if (error) {
       return (
         <tr>
-          <td colSpan={isArchived ? 4 : 6} className="p-8 text-center text-sm text-red-600">
+          <td colSpan={colSpan} className="p-8 text-center text-sm text-red-600">
             <div className="flex flex-col items-center justify-center gap-2">
               <span>{error}</span>
               <button
@@ -220,7 +223,7 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
                 onClick={() => void loadApplications()}
                 className="text-xs text-emerald-600 hover:text-emerald-700 underline font-medium cursor-pointer"
               >
-                {t('general.retry', { defaultValue: 'Спробувати знову' })}
+                {t('general.retry')}
               </button>
             </div>
           </td>
@@ -231,7 +234,7 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
     if (applications.length === 0) {
       return (
         <tr>
-          <td colSpan={isArchived ? 4 : 6} className="p-8 text-center text-sm text-gray-500">
+          <td colSpan={colSpan} className="p-8 text-center text-sm text-gray-500">
             {t('enrollment.applications.empty')}
           </td>
         </tr>
@@ -264,8 +267,13 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
               </div>
             </td>
           )}
-          <td className="p-3 font-medium text-gray-900">{fullName}</td>
-          <td className="p-3 text-gray-600">{app.user.email}</td>
+          <td className="p-3">
+            <div className="flex flex-col min-w-0">
+              <span className="font-medium text-gray-900">{fullName}</span>
+              <span className="text-xs text-gray-500 truncate">{app.user.email}</span>
+            </div>
+          </td>
+          <StudentProfileCells profile={app.studentProfile} />
           <td className="p-3 text-gray-500 whitespace-nowrap">
             {formatDate(app.issuedAt, i18n.language)}
           </td>
@@ -323,7 +331,7 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
 
         {totalElements > 0 && (
           <span className="text-xs text-gray-500 font-medium whitespace-nowrap">
-            {t('pagination.total', { count: totalElements, defaultValue: `Усього: ${totalElements}` })}
+            {t('pagination.total', { count: totalElements })}
           </span>
         )}
       </div>
@@ -335,7 +343,6 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
             <span className="text-sm font-semibold text-emerald-800">
               {t('enrollment.applications.batchSelected', {
                 count: selectedIds.length,
-                defaultValue: `Обрано: ${selectedIds.length}`,
               })}
             </span>
             <button
@@ -343,7 +350,7 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
               onClick={() => setSelectedIds([])}
               className="text-xs text-gray-500 hover:text-gray-700 underline cursor-pointer"
             >
-              {t('enrollment.applications.clearSelection', { defaultValue: 'Скинути вибір' })}
+              {t('enrollment.applications.clearSelection')}
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -394,14 +401,16 @@ export const StageApplicationsTab: React.FC<StageApplicationsTabProps> = ({
                       disabled={applications.length === 0}
                       title={allVisibleSelected ? 'Зняти вибір' : 'Обрати всі'}
                       slotProps={{
-                        input: { 'aria-label': t('enrollment.applications.selectAll', { defaultValue: 'Обрати всі' }) },
+                        input: { 'aria-label': t('enrollment.applications.selectAll') },
                       }}
                     />
                   </div>
                 </th>
               )}
-              <th className="p-3">{t('enrollment.applications.columns.user')}</th>
-              <th className="p-3">{t('enrollment.applications.columns.email')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.participant')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.school')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.grade')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.teacher')}</th>
               <th className="p-3">{t('enrollment.applications.columns.date')}</th>
               <th className="p-3">{t('enrollment.applications.columns.status')}</th>
               {!isArchived && <th className="p-3 text-right">{t('enrollment.applications.columns.actions')}</th>}

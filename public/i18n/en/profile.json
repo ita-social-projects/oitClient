@@ -48,9 +48,20 @@
       "cancel": "Cancel application"
     },
     "empty": {
-      "noCompetitions": "Currently there are no competitions open for registration. Check back later!",
+      "noCompetitions": "Currently there are no open competitions available for your district and participating grade.",
       "noResults": "No competitions found for your query",
       "resetSearch": "Reset search"
+    },
+    "incompleteProfile": {
+      "title": "Student profile is incomplete",
+      "description": "To view available competitions and submit applications, your student profile (school and participating grade) must be completed."
+    },
+    "targeting": {
+      "gradeExact": "Grade {{grade}}",
+      "gradeRange": "Grades {{min}}–{{max}}",
+      "gradeFrom": "From grade {{min}}",
+      "gradeTo": "Up to grade {{max}}",
+      "gradeAll": "Grades 1–11"
     },
     "modal": {
       "applyTitle": "Application Confirmation",

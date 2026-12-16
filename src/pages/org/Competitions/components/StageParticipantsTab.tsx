@@ -7,6 +7,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 
+import StudentProfileCells from './StudentProfileCells';
+
 export interface StageParticipantsTabProps {
   readonly competitionId: number;
   readonly stageId: number;
@@ -81,8 +83,8 @@ export const StageParticipantsTab: React.FC<StageParticipantsTabProps> = ({
     if (loading) {
       return (
         <tr>
-          <td colSpan={5} className="p-8 text-center text-sm text-gray-500">
-            {t('general.loading', { defaultValue: 'Завантаження...' })}
+          <td colSpan={6} className="p-8 text-center text-sm text-gray-500">
+            {t('general.loading')}
           </td>
         </tr>
       );
@@ -91,7 +93,7 @@ export const StageParticipantsTab: React.FC<StageParticipantsTabProps> = ({
     if (participants.length === 0) {
       return (
         <tr>
-          <td colSpan={5} className="p-8 text-center text-sm text-gray-500">
+          <td colSpan={6} className="p-8 text-center text-sm text-gray-500">
             {t('enrollment.participants.empty')}
           </td>
         </tr>
@@ -105,15 +107,17 @@ export const StageParticipantsTab: React.FC<StageParticipantsTabProps> = ({
           <td className="p-3 text-xs text-gray-400 font-medium text-center">
             {page * pageSize + idx + 1}
           </td>
-          <td className="p-3 font-semibold text-gray-900">{fullName}</td>
-          <td className="p-3 text-gray-600">{p.user?.email || '—'}</td>
+          <td className="p-3">
+            <div className="flex flex-col min-w-0">
+              <span className="font-semibold text-gray-900">{fullName}</span>
+              <span className="text-xs text-gray-500 truncate">{p.user?.email || '—'}</span>
+            </div>
+          </td>
+          <StudentProfileCells profile={p.studentProfile} />
           <td className="p-3 text-center">
             <span className="font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded border border-gray-200">
               {p.studentId}
             </span>
-          </td>
-          <td className="p-3 text-right font-mono text-xs text-gray-400">
-            #{p.participationId}
           </td>
         </tr>
       );
@@ -139,7 +143,6 @@ export const StageParticipantsTab: React.FC<StageParticipantsTabProps> = ({
             <span>
               {t('enrollment.participants.total', {
                 count: totalElements,
-                defaultValue: `Загалом затверджених учасників: ${totalElements}`,
               })}
             </span>
           </span>
@@ -152,10 +155,11 @@ export const StageParticipantsTab: React.FC<StageParticipantsTabProps> = ({
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
               <th className="p-3 w-16 text-center">{t('enrollment.participants.columns.number')}</th>
-              <th className="p-3">{t('enrollment.participants.columns.name')}</th>
-              <th className="p-3">{t('enrollment.participants.columns.email')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.participant')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.school')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.grade')}</th>
+              <th className="p-3">{t('enrollment.studentProfile.teacher')}</th>
               <th className="p-3 text-center">{t('enrollment.participants.columns.studentId')}</th>
-              <th className="p-3 text-right">{t('enrollment.participants.columns.participationId')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
