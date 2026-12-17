@@ -29,3 +29,7 @@ export interface ChangeUserRoleRequest {
 export interface ChangeUserStatusRequest {
   status: UserStatus;
 }
+
+export interface StudentProfileStatusResponse {
+  isCompleted: boolean;
+}
