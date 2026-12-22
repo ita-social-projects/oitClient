@@ -68,7 +68,7 @@ const TaskForm: React.FC = () => {
         navigate('/profile/tasks');
       }
     };
-    loadTask();
+    void loadTask();
 
     return () => {cancelled = true;};
   }, [id, reset, navigate]);

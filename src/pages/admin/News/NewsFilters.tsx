@@ -119,7 +119,7 @@ export default function NewsFilters({ appliedDateFrom, appliedDateTo, appliedSta
                         }`}
                     >
                       {isSelected && (
-                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
                           <path d="M1.5 5L4 7.5L8.5 2" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       )}

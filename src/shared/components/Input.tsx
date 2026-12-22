@@ -24,29 +24,32 @@ const Input: React.FC<InputProps> = ({ icon, iconEnd, invalid, ...props }) => {
   const togglePasswordVisibility = () =>
     setInputType(prev => (prev === 'password' ? 'text' : 'password'));
 
+  let endAdornment: React.ReactNode = null;
+  if (props.type === 'password' && hasValue) {
+    endAdornment = (
+      <button
+        type="button"
+        className={`${styles.iconEnd} cursor-pointer ${styles.toggle}`}
+        onClick={togglePasswordVisibility}
+      >
+        {inputType === 'password' ? (
+          <i className="fa-solid fa-eye"></i>
+        ) : (
+          <i className="fa-solid fa-eye-slash"></i>
+        )}
+      </button>
+    );
+  } else if (iconEnd) {
+    endAdornment = <span className={styles.iconEnd}>{iconEnd}</span>;
+  }
+
   return (
     <div
       className={`relative w-full ${styles.iconInput} ${invalid ? styles.invalid : ''} ${iconEnd || inputType === 'password' ? styles.endIcon : ''}`}
     >
       {icon && <span className={styles.icon}>{icon}</span>}
       <input ref={inputRef} {...props} onChange={handleChange} type={inputType} />
-      {props.type === 'password' && hasValue ? (
-        <span
-          role="button"
-          tabIndex={0}
-          onKeyDown={togglePasswordVisibility}
-          className={`${styles.iconEnd} cursor-pointer ${styles.toggle}`}
-          onClick={togglePasswordVisibility}
-        >
-          {inputType === 'password' ? (
-            <i className="fa-solid fa-eye"></i>
-          ) : (
-            <i className="fa-solid fa-eye-slash"></i>
-          )}
-        </span>
-      ) : iconEnd ? (
-        <span className={styles.iconEnd}>{iconEnd}</span>
-      ) : null}
+      {endAdornment}
     </div>
   );
 };

@@ -15,7 +15,7 @@ export const newsService = {
     const { data } = await axiosInstance.get<NewsDetailItem>(`${API_BASE}/api/v1/news/${id}`);
     return data;
   },
-  getFilesByNewsId: async (newsId: number) => {
+  getFilesByNewsId: (newsId: number) => {
     return axiosInstance.get<FileDto[]>(`${API_BASE}/api/v1/files`, {
       params: { entityType: 'NEWS', entityId: newsId }
     });

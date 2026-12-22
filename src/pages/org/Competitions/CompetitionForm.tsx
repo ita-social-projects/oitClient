@@ -58,7 +58,7 @@ export const CompetitionForm: React.FC = () => {
       }
     };
 
-    loadCompetition();
+    void loadCompetition();
     return () => {
       cancelled = true;
     };
