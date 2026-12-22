@@ -99,7 +99,7 @@ const NewsForm: React.FC = () => {
       }
     };
 
-    loadNews();
+    void loadNews();
   }, [id, reset]);
 
   const handleImageUpload = (file: File, blobUrl: string) => {

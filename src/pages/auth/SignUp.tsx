@@ -108,7 +108,7 @@ export function SignUp() {
           passwordConfirm={password}
           icon={<i className="fa-solid fa-lock"></i>}
         />
-        <button className="btn-regular w-full">{t('signUp.signUpButton')}</button>
+        <button type="submit" className="btn-regular w-full">{t('signUp.signUpButton')}</button>
       </div>
       <span className="mt-6 text-center">
         <span>{t('signUp.haveAccount')}</span>

@@ -55,13 +55,21 @@ input {
 }
 
 .toggle {
+  background: transparent;
+  border: none;
+  padding: 0;
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+
   &:focus-visible {
-    i {
-      outline: 2px solid black;
-    }
+    outline: 2px solid black;
   }
 
   i {
+    position: static;
+    transform: none;
     display: flex;
     justify-content: center;
     align-items: center;

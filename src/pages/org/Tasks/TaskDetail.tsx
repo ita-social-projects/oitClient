@@ -58,7 +58,7 @@ export default function TaskDetail() {
         if (!cancelled) setLoading(false);
       }
     };
-    loadTask();
+    void loadTask();
 
     return () => { cancelled = true; };
   }, [id, navigate, t]);
