@@ -36,6 +36,47 @@ interface StageFormModalProps {
   readonly existingStages: StageResponse[];
 }
 
+const TITLE_MIN_LENGTH = 3;
+const TITLE_MAX_LENGTH = 255;
+
+const getTitleErrorKey = (
+  title: string,
+  existingStages: StageResponse[],
+  initialStage: StageResponse | null
+): string | null => {
+  const trimmed = title.trim();
+  if (!trimmed) return 'stages.validation.titleRequired';
+  if (trimmed.length < TITLE_MIN_LENGTH) return 'stages.validation.titleMinLength';
+  if (trimmed.length > TITLE_MAX_LENGTH) return 'stages.validation.titleMaxLength';
+
+  const normalized = trimmed.toLowerCase();
+  const isDuplicate = existingStages.some(
+    (s) => s.id !== initialStage?.id && s.title.toLowerCase() === normalized
+  );
+  return isDuplicate ? 'stages.validation.titleExists' : null;
+};
+
+const getDistrictErrorKey = (scope: StageScope, targetDistrictCode: string): string | null =>
+  isTargetingScope(scope) && !targetDistrictCode ? 'stages.validation.districtRequired' : null;
+
+const getGradeErrorKey = (
+  scope: StageScope,
+  minGrade: string,
+  maxGrade: string
+): string | null => {
+  if (!isTargetingScope(scope) || !minGrade || !maxGrade) return null;
+  return Number(minGrade) > Number(maxGrade) ? 'stages.validation.minGradeGreaterThanMax' : null;
+};
+
+const getDistrictPlaceholderKey = (
+  selectedRegionCode: string,
+  districtsLoading: boolean
+): string => {
+  if (!selectedRegionCode) return 'stages.targeting.districtSelectRegionFirst';
+  if (districtsLoading) return 'stages.targeting.loadingDistricts';
+  return 'stages.targeting.districtPlaceholder';
+};
+
 export const StageFormModal: React.FC<StageFormModalProps> = ({
   open,
   onClose,
@@ -210,57 +251,20 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
   };
 
   const validate = (): boolean => {
-    let isValid = true;
-    const trimmedTitle = title.trim();
+    const errorKeys = {
+      title: getTitleErrorKey(title, existingStages, initialStage),
+      scope: usedScopes.includes(scope) ? 'stages.validation.scopeAlreadyExists' : null,
+      district: getDistrictErrorKey(scope, targetDistrictCode),
+      grade: getGradeErrorKey(scope, minGrade, maxGrade),
+    };
 
-    if (!trimmedTitle) {
-      setTitleError(t('stages.validation.titleRequired'));
-      isValid = false;
-    } else if (trimmedTitle.length < 3) {
-      setTitleError(t('stages.validation.titleMinLength'));
-      isValid = false;
-    } else if (trimmedTitle.length > 255) {
-      setTitleError(t('stages.validation.titleMaxLength'));
-      isValid = false;
-    } else {
-      const isDuplicateTitle = existingStages.some(
-        (s) => (!initialStage || s.id !== initialStage.id) && s.title.toLowerCase() === trimmedTitle.toLowerCase()
-      );
-      if (isDuplicateTitle) {
-        setTitleError(t('stages.validation.titleExists'));
-        isValid = false;
-      } else {
-        setTitleError(null);
-      }
-    }
+    const translate = (key: string | null) => (key ? t(key) : null);
+    setTitleError(translate(errorKeys.title));
+    setScopeError(translate(errorKeys.scope));
+    setDistrictError(translate(errorKeys.district));
+    setGradeError(translate(errorKeys.grade));
 
-    if (usedScopes.includes(scope)) {
-      setScopeError(t('stages.validation.scopeAlreadyExists'));
-      isValid = false;
-    } else {
-      setScopeError(null);
-    }
-
-    if (isTargetingScope(scope)) {
-      if (!targetDistrictCode) {
-        setDistrictError(t('stages.validation.districtRequired'));
-        isValid = false;
-      } else {
-        setDistrictError(null);
-      }
-
-      const parsedMin = minGrade ? Number(minGrade) : null;
-      const parsedMax = maxGrade ? Number(maxGrade) : null;
-      if (parsedMin !== null && parsedMax !== null && parsedMin > parsedMax) {
-        setGradeError(t('stages.validation.minGradeGreaterThanMax'));
-        isValid = false;
-      } else {
-        setGradeError(null);
-      }
-    } else {
-      setDistrictError(null);
-      setGradeError(null);
-    }
+    const hasFieldErrors = Object.values(errorKeys).some(Boolean);
 
     const stageDateErr = validateDateRange({
       dateStart,
@@ -274,7 +278,7 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
     });
     setDateError(stageDateErr);
 
-    return isValid && !stageDateErr;
+    return !hasFieldErrors && !stageDateErr;
   };
 
   const handleFormSubmit = async () => {
@@ -457,11 +461,7 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
               className={`${styles.select} ${districtError ? styles.inputInvalid : ''}`}
             >
               <option value="">
-                {!selectedRegionCode
-                  ? t('stages.targeting.districtSelectRegionFirst')
-                  : districtsLoading
-                    ? t('stages.targeting.loadingDistricts')
-                    : t('stages.targeting.districtPlaceholder')}
+                {t(getDistrictPlaceholderKey(selectedRegionCode, districtsLoading))}
               </option>
               {districts.map((district) => (
                 <option key={district.code} value={district.code}>
