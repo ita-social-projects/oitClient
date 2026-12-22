@@ -35,6 +35,12 @@ export interface StageResponse {
   scope: StageScope;
   status: StageStatus;
   version: number;
+  targetDistrictCode: string | null;
+  targetDistrictName: string | null;
+  targetRegionCode: string | null;
+  targetRegionName: string | null;
+  minGrade: number | null;
+  maxGrade: number | null;
 }
 
 export interface CreateStageRequest {
@@ -43,6 +49,9 @@ export interface CreateStageRequest {
   dateStart: string; // ISO-8601
   dateFinish: string; // ISO-8601
   scope: StageScope;
+  targetDistrictCode?: string | null;
+  minGrade?: number | null;
+  maxGrade?: number | null;
 }
 
 export interface UpdateStageRequest {
@@ -53,6 +62,9 @@ export interface UpdateStageRequest {
   scope: StageScope;
   sortPosition?: number;
   version: number;
+  targetDistrictCode?: string | null;
+  minGrade?: number | null;
+  maxGrade?: number | null;
 }
 
 export interface ChangeStageStatusRequest {

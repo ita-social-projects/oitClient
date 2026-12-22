@@ -394,7 +394,31 @@
       "createSuccess": "Stage created successfully!",
       "updateSuccess": "Stage updated successfully!",
       "deleteSuccess": "Stage deleted successfully!",
-      "statusChangeSuccess": "Stage status updated successfully!"
+      "statusChangeSuccess": "Stage status updated successfully!",
+      "districtRequired": "District is required for district and city stages",
+      "minGradeGreaterThanMax": "Minimum grade cannot be greater than maximum grade"
+    },
+    "targeting": {
+      "sectionTitle": "Targeting (district & grades)",
+      "regionLabel": "Region",
+      "regionPlaceholder": "Select region...",
+      "districtLabel": "District",
+      "districtPlaceholder": "Select district...",
+      "districtSelectRegionFirst": "Select region first",
+      "cityHint": "For a city stage, select the district where the city is located.",
+      "minGradeLabel": "Min grade",
+      "maxGradeLabel": "Max grade",
+      "noGradeLimit": "No limit",
+      "gradeOption": "Grade {{grade}}",
+      "loadingRegions": "Loading regions...",
+      "loadingDistricts": "Loading districts...",
+      "loadRegionsError": "Failed to load regions",
+      "loadDistrictsError": "Failed to load districts",
+      "gradeExact": "Grade {{grade}}",
+      "gradeRange": "Grades {{min}}–{{max}}",
+      "gradeFrom": "From grade {{min}}",
+      "gradeTo": "Up to grade {{max}}",
+      "gradeAll": "Grades 1–11"
     },
     "tours": {
       "title": "Stage Tours",
@@ -668,6 +692,14 @@
         "studentId": "Student ID",
         "participationId": "Participation ID"
       }
+    },
+    "studentProfile": {
+      "participant": "Participant",
+      "school": "School",
+      "grade": "Grade",
+      "teacher": "Teacher",
+      "gradeUnit": "Grade {{grade}}",
+      "competingAs": "competing as {{grade}}"
     }
   }
 }

@@ -1,3 +1,4 @@
+import type { District, Region } from '@shared/models/location';
 import type {
   CreateStageRequest,
   StageResponse,
@@ -5,13 +6,15 @@ import type {
   UpdateStageRequest,
 } from '@shared/models/stage';
 import { STAGE_SCOPES } from '@shared/models/stage';
+import { locationService } from '@shared/services/locationService';
 import { stageService } from '@shared/services/stageService';
 import {
   toIsoRangeAndDescription,
   toLocalDatetimeInputValue,
   validateDateRange,
 } from '@utils/dateUtils';
-import React, { useEffect, useState } from 'react';
+import { GRADE_OPTIONS, isTargetingScope } from '@utils/stageTargeting';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 
@@ -33,6 +36,47 @@ interface StageFormModalProps {
   readonly existingStages: StageResponse[];
 }
 
+const TITLE_MIN_LENGTH = 3;
+const TITLE_MAX_LENGTH = 255;
+
+const getTitleErrorKey = (
+  title: string,
+  existingStages: StageResponse[],
+  initialStage: StageResponse | null
+): string | null => {
+  const trimmed = title.trim();
+  if (!trimmed) return 'stages.validation.titleRequired';
+  if (trimmed.length < TITLE_MIN_LENGTH) return 'stages.validation.titleMinLength';
+  if (trimmed.length > TITLE_MAX_LENGTH) return 'stages.validation.titleMaxLength';
+
+  const normalized = trimmed.toLowerCase();
+  const isDuplicate = existingStages.some(
+    (s) => s.id !== initialStage?.id && s.title.toLowerCase() === normalized
+  );
+  return isDuplicate ? 'stages.validation.titleExists' : null;
+};
+
+const getDistrictErrorKey = (scope: StageScope, targetDistrictCode: string): string | null =>
+  isTargetingScope(scope) && !targetDistrictCode ? 'stages.validation.districtRequired' : null;
+
+const getGradeErrorKey = (
+  scope: StageScope,
+  minGrade: string,
+  maxGrade: string
+): string | null => {
+  if (!isTargetingScope(scope) || !minGrade || !maxGrade) return null;
+  return Number(minGrade) > Number(maxGrade) ? 'stages.validation.minGradeGreaterThanMax' : null;
+};
+
+const getDistrictPlaceholderKey = (
+  selectedRegionCode: string,
+  districtsLoading: boolean
+): string => {
+  if (!selectedRegionCode) return 'stages.targeting.districtSelectRegionFirst';
+  if (districtsLoading) return 'stages.targeting.loadingDistricts';
+  return 'stages.targeting.districtPlaceholder';
+};
+
 export const StageFormModal: React.FC<StageFormModalProps> = ({
   open,
   onClose,
@@ -53,9 +97,61 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
   const [description, setDescription] = useState('');
   const [sortPosition, setSortPosition] = useState<number | undefined>(undefined);
 
+  const [selectedRegionCode, setSelectedRegionCode] = useState('');
+  const [targetDistrictCode, setTargetDistrictCode] = useState('');
+  const [minGrade, setMinGrade] = useState('');
+  const [maxGrade, setMaxGrade] = useState('');
+
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [regionsLoading, setRegionsLoading] = useState(false);
+  const [regionsError, setRegionsError] = useState<string | null>(null);
+
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [districtsError, setDistrictsError] = useState<string | null>(null);
+
   const [titleError, setTitleError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
   const [scopeError, setScopeError] = useState<string | null>(null);
+  const [districtError, setDistrictError] = useState<string | null>(null);
+  const [gradeError, setGradeError] = useState<string | null>(null);
+
+  const districtRequestIdRef = useRef(0);
+
+  const loadRegions = useCallback(async () => {
+    setRegionsLoading(true);
+    setRegionsError(null);
+    try {
+      const data = await locationService.getRegions();
+      setRegions(data);
+    } catch {
+      setRegionsError(t('stages.targeting.loadRegionsError'));
+    } finally {
+      setRegionsLoading(false);
+    }
+  }, [t]);
+
+  const loadDistricts = useCallback(
+    async (regionCode: string) => {
+      const requestId = ++districtRequestIdRef.current;
+      setDistrictsLoading(true);
+      setDistrictsError(null);
+      try {
+        const data = await locationService.getDistricts(regionCode);
+        if (requestId !== districtRequestIdRef.current) return;
+        setDistricts(data);
+      } catch {
+        if (requestId !== districtRequestIdRef.current) return;
+        setDistricts([]);
+        setDistrictsError(t('stages.targeting.loadDistrictsError'));
+      } finally {
+        if (requestId === districtRequestIdRef.current) {
+          setDistrictsLoading(false);
+        }
+      }
+    },
+    [t]
+  );
 
   const usedScopes = React.useMemo(
     () =>
@@ -68,60 +164,107 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
   useEffect(() => {
     if (!open) return;
 
+    let initialScope: StageScope;
+    let initialRegion = '';
+
     if (initialStage) {
+      initialScope = initialStage.scope;
+      initialRegion = initialStage.targetRegionCode ?? '';
       setTitle(initialStage.title);
       setScope(initialStage.scope);
       setDateStart(toLocalDatetimeInputValue(initialStage.dateStart));
       setDateFinish(toLocalDatetimeInputValue(initialStage.dateFinish));
       setDescription(initialStage.description || '');
       setSortPosition(initialStage.sortPosition);
+      setSelectedRegionCode(initialRegion);
+      setTargetDistrictCode(initialStage.targetDistrictCode ?? '');
+      setMinGrade(initialStage.minGrade != null ? String(initialStage.minGrade) : '');
+      setMaxGrade(initialStage.maxGrade != null ? String(initialStage.maxGrade) : '');
     } else {
+      initialScope = STAGE_SCOPES.find((s) => !usedScopes.includes(s)) || 'CITY';
       setTitle('');
-      const firstAvailableScope = STAGE_SCOPES.find((s) => !usedScopes.includes(s)) || 'CITY';
-      setScope(firstAvailableScope);
+      setScope(initialScope);
       setDateStart(toLocalDatetimeInputValue(competitionDates.dateStart));
       setDateFinish(toLocalDatetimeInputValue(competitionDates.dateFinish));
       setDescription('');
       setSortPosition(undefined);
+      setSelectedRegionCode('');
+      setTargetDistrictCode('');
+      setMinGrade('');
+      setMaxGrade('');
+      setDistricts([]);
     }
 
     setTitleError(null);
     setDateError(null);
     setScopeError(null);
+    setDistrictError(null);
+    setGradeError(null);
+    setRegionsError(null);
+    setDistrictsError(null);
+
+    if (isTargetingScope(initialScope)) {
+      void loadRegions();
+      if (initialRegion) {
+        void loadDistricts(initialRegion);
+      } else {
+        setDistricts([]);
+      }
+    } else {
+      setDistricts([]);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialStage?.id]);
 
+  const handleScopeChange = (nextScope: StageScope) => {
+    setScope(nextScope);
+    if (scopeError) setScopeError(null);
+
+    if (!isTargetingScope(nextScope)) {
+      districtRequestIdRef.current += 1;
+      setSelectedRegionCode('');
+      setTargetDistrictCode('');
+      setMinGrade('');
+      setMaxGrade('');
+      setDistricts([]);
+      setDistrictError(null);
+      setGradeError(null);
+      setDistrictsError(null);
+    } else if (regions.length === 0 && !regionsLoading) {
+      void loadRegions();
+    }
+  };
+
+  const handleRegionChange = (nextRegionCode: string) => {
+    setSelectedRegionCode(nextRegionCode);
+    setTargetDistrictCode('');
+    setDistrictError(null);
+    setDistrictsError(null);
+
+    if (nextRegionCode) {
+      void loadDistricts(nextRegionCode);
+    } else {
+      districtRequestIdRef.current += 1;
+      setDistricts([]);
+      setDistrictsLoading(false);
+    }
+  };
+
   const validate = (): boolean => {
-    let isValid = true;
-    const trimmedTitle = title.trim();
+    const errorKeys = {
+      title: getTitleErrorKey(title, existingStages, initialStage),
+      scope: usedScopes.includes(scope) ? 'stages.validation.scopeAlreadyExists' : null,
+      district: getDistrictErrorKey(scope, targetDistrictCode),
+      grade: getGradeErrorKey(scope, minGrade, maxGrade),
+    };
 
-    if (!trimmedTitle) {
-      setTitleError(t('stages.validation.titleRequired'));
-      isValid = false;
-    } else if (trimmedTitle.length < 3) {
-      setTitleError(t('stages.validation.titleMinLength'));
-      isValid = false;
-    } else if (trimmedTitle.length > 255) {
-      setTitleError(t('stages.validation.titleMaxLength'));
-      isValid = false;
-    } else {
-      const isDuplicateTitle = existingStages.some(
-        (s) => (!initialStage || s.id !== initialStage.id) && s.title.toLowerCase() === trimmedTitle.toLowerCase()
-      );
-      if (isDuplicateTitle) {
-        setTitleError(t('stages.validation.titleExists'));
-        isValid = false;
-      } else {
-        setTitleError(null);
-      }
-    }
+    const translate = (key: string | null) => (key ? t(key) : null);
+    setTitleError(translate(errorKeys.title));
+    setScopeError(translate(errorKeys.scope));
+    setDistrictError(translate(errorKeys.district));
+    setGradeError(translate(errorKeys.grade));
 
-    if (usedScopes.includes(scope)) {
-      setScopeError(t('stages.validation.scopeAlreadyExists'));
-      isValid = false;
-    } else {
-      setScopeError(null);
-    }
+    const hasFieldErrors = Object.values(errorKeys).some(Boolean);
 
     const stageDateErr = validateDateRange({
       dateStart,
@@ -135,12 +278,23 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
     });
     setDateError(stageDateErr);
 
-    return isValid && !stageDateErr;
+    return !hasFieldErrors && !stageDateErr;
   };
 
   const handleFormSubmit = async () => {
     try {
       const stageDatesPayload = toIsoRangeAndDescription(dateStart, dateFinish, description);
+      const targetingPayload = isTargetingScope(scope)
+        ? {
+            targetDistrictCode: targetDistrictCode || null,
+            minGrade: minGrade ? Number(minGrade) : null,
+            maxGrade: maxGrade ? Number(maxGrade) : null,
+          }
+        : {
+            targetDistrictCode: null,
+            minGrade: null,
+            maxGrade: null,
+          };
 
       if (isEditMode && initialStage) {
         const payload: UpdateStageRequest = {
@@ -151,6 +305,7 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
           scope,
           sortPosition: sortPosition ?? initialStage.sortPosition,
           version: initialStage.version,
+          ...targetingPayload,
         };
         const updated = await stageService.updateStage(competitionId, initialStage.id, payload);
         toast.success(t('stages.validation.updateSuccess'));
@@ -163,6 +318,7 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
           dateStart: stageDatesPayload.isoStart,
           dateFinish: stageDatesPayload.isoFinish,
           scope,
+          ...targetingPayload,
         };
         const created = await stageService.createStage(competitionId, payload);
         toast.success(t('stages.validation.createSuccess'));
@@ -222,10 +378,7 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
         <select
           id="stage-scope"
           value={scope}
-          onChange={(e) => {
-            setScope(e.target.value as StageScope);
-            if (scopeError) setScopeError(null);
-          }}
+          onChange={(e) => handleScopeChange(e.target.value as StageScope)}
           className={`${styles.select} ${scopeError ? styles.inputInvalid : ''}`}
         >
           {STAGE_SCOPES.map((sc) => {
@@ -239,6 +392,149 @@ export const StageFormModal: React.FC<StageFormModalProps> = ({
         </select>
         {scopeError && <span className={styles.fieldError}>{scopeError}</span>}
       </div>
+
+      {/* Targeting Section (CITY & DISTRICT only) */}
+      {isTargetingScope(scope) && (
+        <div className="mb-4 p-3.5 rounded-lg bg-gray-50 border border-gray-200 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+            {t('stages.targeting.sectionTitle')}
+          </div>
+
+          {scope === 'CITY' && (
+            <p className="text-xs text-sky-700 bg-sky-50 border border-sky-100 rounded-md px-2.5 py-1.5">
+              {t('stages.targeting.cityHint')}
+            </p>
+          )}
+
+          {/* Region */}
+          <div>
+            <label htmlFor="stage-region" className={styles.fieldLabel}>
+              {t('stages.targeting.regionLabel')}
+              <span className={styles.requiredAsterisk}>*</span>
+            </label>
+            <select
+              id="stage-region"
+              value={selectedRegionCode}
+              onChange={(e) => handleRegionChange(e.target.value)}
+              disabled={regionsLoading}
+              className={styles.select}
+            >
+              <option value="">
+                {regionsLoading
+                  ? t('stages.targeting.loadingRegions')
+                  : t('stages.targeting.regionPlaceholder')}
+              </option>
+              {regions.map((region) => (
+                <option key={region.code} value={region.code}>
+                  {region.name}
+                </option>
+              ))}
+            </select>
+            {regionsError && (
+              <div className="flex items-center gap-2 mt-1">
+                <span className={styles.fieldError}>{regionsError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadRegions()}
+                  className="text-xs text-blue-600 hover:underline cursor-pointer"
+                >
+                  {t('general.retry')}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* District */}
+          <div>
+            <label htmlFor="stage-district" className={styles.fieldLabel}>
+              {t('stages.targeting.districtLabel')}
+              <span className={styles.requiredAsterisk}>*</span>
+            </label>
+            <select
+              id="stage-district"
+              value={targetDistrictCode}
+              onChange={(e) => {
+                setTargetDistrictCode(e.target.value);
+                if (districtError) setDistrictError(null);
+              }}
+              disabled={!selectedRegionCode || districtsLoading}
+              className={`${styles.select} ${districtError ? styles.inputInvalid : ''}`}
+            >
+              <option value="">
+                {t(getDistrictPlaceholderKey(selectedRegionCode, districtsLoading))}
+              </option>
+              {districts.map((district) => (
+                <option key={district.code} value={district.code}>
+                  {district.name}
+                </option>
+              ))}
+            </select>
+            {districtError && <span className={styles.fieldError}>{districtError}</span>}
+            {districtsError && (
+              <div className="flex items-center gap-2 mt-1">
+                <span className={styles.fieldError}>{districtsError}</span>
+                <button
+                  type="button"
+                  onClick={() => selectedRegionCode && void loadDistricts(selectedRegionCode)}
+                  className="text-xs text-blue-600 hover:underline cursor-pointer"
+                >
+                  {t('general.retry')}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Grade Range */}
+          <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="stage-min-grade" className={styles.fieldLabel}>
+                  {t('stages.targeting.minGradeLabel')}
+                </label>
+                <select
+                  id="stage-min-grade"
+                  value={minGrade}
+                  onChange={(e) => {
+                    setMinGrade(e.target.value);
+                    if (gradeError) setGradeError(null);
+                  }}
+                  className={`${styles.select} ${gradeError ? styles.inputInvalid : ''}`}
+                >
+                  <option value="">{t('stages.targeting.noGradeLimit')}</option>
+                  {GRADE_OPTIONS.map((grade) => (
+                    <option key={grade} value={String(grade)}>
+                      {t('stages.targeting.gradeOption', { grade })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="stage-max-grade" className={styles.fieldLabel}>
+                  {t('stages.targeting.maxGradeLabel')}
+                </label>
+                <select
+                  id="stage-max-grade"
+                  value={maxGrade}
+                  onChange={(e) => {
+                    setMaxGrade(e.target.value);
+                    if (gradeError) setGradeError(null);
+                  }}
+                  className={`${styles.select} ${gradeError ? styles.inputInvalid : ''}`}
+                >
+                  <option value="">{t('stages.targeting.noGradeLimit')}</option>
+                  {GRADE_OPTIONS.map((grade) => (
+                    <option key={grade} value={String(grade)}>
+                      {t('stages.targeting.gradeOption', { grade })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {gradeError && <span className={styles.fieldError}>{gradeError}</span>}
+          </div>
+        </div>
+      )}
 
       {/* Dates */}
       <DateRangeFields

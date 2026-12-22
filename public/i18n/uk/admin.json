@@ -396,7 +396,31 @@
       "createSuccess": "Етап успішно створено!",
       "updateSuccess": "Етап успішно оновлено!",
       "deleteSuccess": "Етап успішно видалено!",
-      "statusChangeSuccess": "Статус етапу успішно змінено!"
+      "statusChangeSuccess": "Статус етапу успішно змінено!",
+      "districtRequired": "Для районного та міського етапів необхідно обрати район",
+      "minGradeGreaterThanMax": "Мінімальний клас не може бути більшим за максимальний"
+    },
+    "targeting": {
+      "sectionTitle": "Таргетинг (район та класи)",
+      "regionLabel": "Область",
+      "regionPlaceholder": "Оберіть область...",
+      "districtLabel": "Район",
+      "districtPlaceholder": "Оберіть район...",
+      "districtSelectRegionFirst": "Спочатку оберіть область",
+      "cityHint": "Для міського етапу оберіть район, у якому розташоване місто.",
+      "minGradeLabel": "Клас від",
+      "maxGradeLabel": "Клас до",
+      "noGradeLimit": "Без обмежень",
+      "gradeOption": "{{grade}} клас",
+      "loadingRegions": "Завантаження областей...",
+      "loadingDistricts": "Завантаження районів...",
+      "loadRegionsError": "Не вдалося завантажити список областей",
+      "loadDistrictsError": "Не вдалося завантажити список районів",
+      "gradeExact": "{{grade}} кл.",
+      "gradeRange": "{{min}}–{{max}} кл.",
+      "gradeFrom": "від {{min}} кл.",
+      "gradeTo": "до {{max}} кл.",
+      "gradeAll": "1–11 кл."
     },
     "tours": {
       "title": "Тури етапу",
@@ -671,6 +695,14 @@
         "studentId": "ID учня",
         "participationId": "ID запису"
       }
+    },
+    "studentProfile": {
+      "participant": "Учасник",
+      "school": "Заклад освіти",
+      "grade": "Клас",
+      "teacher": "Вчитель",
+      "gradeUnit": "{{grade}} кл.",
+      "competingAs": "виступає за {{grade}}"
     }
   }
 }

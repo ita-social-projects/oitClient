@@ -1,3 +1,4 @@
+import StageTargetingBadges from '@components/StageTargetingBadges';
 import { DialogContent, DialogTitle, Modal, ModalClose, ModalDialog } from '@mui/joy';
 import type { StageResponse } from '@shared/models/stage';
 import { FileText, Mail, Users } from 'lucide-react';
@@ -49,7 +50,7 @@ export const StageEnrollmentModal: React.FC<StageEnrollmentModalProps> = ({
     <Modal open={isOpen} onClose={onClose}>
       <ModalDialog
         layout="center"
-        className="w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6"
+        className="w-full max-w-6xl max-h-[90vh] overflow-y-auto p-6"
       >
         <ModalClose aria-label="close" />
         <DialogTitle className="flex flex-col gap-2 border-b pb-4">
@@ -58,6 +59,14 @@ export const StageEnrollmentModal: React.FC<StageEnrollmentModalProps> = ({
               {t('enrollment.modalTitle', { stageTitle: stage.title })}
             </span>
             <StageScopeBadge scope={stage.scope} />
+            <StageTargetingBadges
+              scope={stage.scope}
+              targetRegionName={stage.targetRegionName}
+              targetDistrictName={stage.targetDistrictName}
+              minGrade={stage.minGrade}
+              maxGrade={stage.maxGrade}
+              namespace="admin"
+            />
           </div>
 
           {/* Navigation Tabs */}

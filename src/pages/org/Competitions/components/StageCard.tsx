@@ -1,3 +1,4 @@
+import StageTargetingBadges from '@components/StageTargetingBadges';
 import type { CompetitionStatus } from '@shared/models/competition';
 import type {
   StageResponse,
@@ -335,6 +336,17 @@ export const StageCard: React.FC<StageCardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Targeting badges (CITY & DISTRICT) */}
+      <StageTargetingBadges
+        scope={stage.scope}
+        targetRegionName={stage.targetRegionName}
+        targetDistrictName={stage.targetDistrictName}
+        minGrade={stage.minGrade}
+        maxGrade={stage.maxGrade}
+        namespace="admin"
+        className="mt-2"
+      />
 
       {/* Dates row */}
       <div className={styles.stageCardMeta}>
